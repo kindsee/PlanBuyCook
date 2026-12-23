@@ -128,7 +128,9 @@ Códigos de estado habituales: `200` OK, `201` creado, `400` petición inválida
 | DELETE | `/api/v1/calendar/meal` | Eliminar una comida (devuelve stock planificado) |
 | POST | `/api/v1/calendar/confirm` | Confirmar comida ejecutada (descuenta stock actual) |
 
-**Asignar plato** — `POST /api/v1/calendar/assign`
+**Asignar plato(s)** — `POST /api/v1/calendar/assign`
+
+Formato simple (un plato):
 
 ```json
 {
@@ -139,10 +141,25 @@ Códigos de estado habituales: `200` OK, `201` creado, `400` petición inválida
 }
 ```
 
+Formato múltiple (varios platos en la misma comida):
+
+```json
+{
+  "date": "2026-12-25",
+  "meal_type": "lunch",
+  "dishes": [
+    {"dish_id": 17},
+    {"dish_id": 4, "portions": 2},
+    {"dish_name": "Ensalada de Lechuga"}
+  ]
+}
+```
+
 - `meal_type`: `breakfast` | `lunch` | `dinner`
 - Se puede usar `dish_name` en lugar de `dish_id`
 - `portions` default: 1
 - Descuenta los ingredientes del stock planificado (puede quedar negativo = hay que comprar)
+- Si algún plato no existe, devuelve 404 y **no se asigna ninguno** (operación atómica)
 
 **Comida especial** — `POST /api/v1/calendar/special`
 

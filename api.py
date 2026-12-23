@@ -430,14 +430,22 @@ def get_calendar():
 @require_api_key
 def assign_dish_to_meal():
     """
-    Asigna un plato a una comida (planifica). Descuenta del stock planificado.
+    Asigna uno o varios platos a una comida (planifica).
+    Descuenta del stock planificado.
 
-    Body:
+    Body (formato simple, un plato):
     {
         "date": "2026-12-25",
         "meal_type": "lunch",        # breakfast | lunch | dinner
         "dish_id": 3,                # o "dish_name": "Tortilla"
         "portions": 2                # default 1
+    }
+
+    Body (formato múltiple, varios platos en la misma comida):
+    {
+        "date": "2026-12-25",
+        "meal_type": "lunch",
+        "dishes": [{"dish_id": 17}, {"dish_id": 4, "portions": 2}]
     }
     """
     data = get_json_body()
@@ -453,30 +461,52 @@ def assign_dish_to_meal():
     if meal_type not in MEAL_TYPES:
         return api_error(f"'meal_type' debe ser uno de: {', '.join(MEAL_TYPES)}")
 
-    dish = None
-    if data.get('dish_id'):
-        dish = Dish.query.get(int(data['dish_id']))
-    elif data.get('dish_name'):
-        dish = Dish.query.filter_by(name=data['dish_name'].strip()).first()
-    if not dish:
-        return api_error("Plato no encontrado (usa dish_id o dish_name)", 404)
+    # Normalizar a lista de platos: acepta "dishes": [...] o dish_id/dish_name simple
+    dishes_data = data.get('dishes')
+    if isinstance(dishes_data, list) and dishes_data:
+        entries = dishes_data
+    elif data.get('dish_id') or data.get('dish_name'):
+        entries = [{'dish_id': data.get('dish_id'),
+                    'dish_name': data.get('dish_name'),
+                    'portions': data.get('portions', 1)}]
+    else:
+        return api_error("Se requiere 'dish_id'/'dish_name' o una lista 'dishes'")
 
-    try:
-        portions = int(data.get('portions', 1))
-    except (TypeError, ValueError):
-        return api_error("'portions' debe ser un entero >= 1")
-    if portions < 1:
-        return api_error("'portions' debe ser al menos 1")
+    # Resolver y validar todos los platos ANTES de asignar ninguno
+    resolved = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            return api_error("Cada elemento de 'dishes' debe ser un objeto")
+        dish = None
+        if entry.get('dish_id'):
+            try:
+                dish = Dish.query.get(int(entry['dish_id']))
+            except (TypeError, ValueError):
+                return api_error(f"'dish_id' inválido: {entry['dish_id']}")
+        elif entry.get('dish_name'):
+            dish = Dish.query.filter_by(name=str(entry['dish_name']).strip()).first()
+        if not dish:
+            return api_error(
+                f"Plato no encontrado: {entry.get('dish_id') or entry.get('dish_name')} "
+                "(usa dish_id o dish_name)", 404)
+        try:
+            portions = int(entry.get('portions', 1))
+        except (TypeError, ValueError):
+            return api_error("'portions' debe ser un entero >= 1")
+        if portions < 1:
+            return api_error("'portions' debe ser al menos 1")
+        resolved.append((dish, portions))
 
     day = CalendarService.get_or_create_day(day_date)
     try:
-        meal_dish = MealService.add_dish_to_meal(day.id, meal_type, dish.id, portions=portions)
+        for dish, portions in resolved:
+            MealService.add_dish_to_meal(day.id, meal_type, dish.id, portions=portions)
     except ValueError as e:
         return api_error(e)
     except Exception as e:
         return api_error(e, 500)
 
-    meal = Meal.query.get(meal_dish.meal_id)
+    meal = Meal.query.filter_by(day_id=day.id, meal_type=meal_type).first()
     return jsonify({'ok': True, 'data': serialize_meal(meal)}), 201
 
 
