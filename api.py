@@ -386,6 +386,9 @@ def update_pantry_stock():
         "quantity": 500,
         "operation": "add"           # add | set | subtract  (default: add)
     }
+
+    Atajo compatible: {"ingredient_id": 1, "stock_actual": 0}
+    equivale a {"quantity": 0, "operation": "set"} (fija el valor exacto).
     """
     data = get_json_body()
     if not data:
@@ -399,6 +402,16 @@ def update_pantry_stock():
     if not ing:
         return api_error("Ingrediente no encontrado (usa ingredient_id o ingredient_name)", 404)
 
+    has_quantity = 'quantity' in data
+    has_stock_actual = 'stock_actual' in data
+
+    # Compatibilidad: {"stock_actual": X} equivale a {"quantity": X, "operation": "set"}
+    if has_stock_actual and not has_quantity:
+        has_quantity = True
+        data = dict(data, quantity=data['stock_actual'])
+        if 'operation' not in data:
+            data['operation'] = 'set'
+
     try:
         quantity = float(data.get('quantity', 0))
     except (TypeError, ValueError):
@@ -409,6 +422,14 @@ def update_pantry_stock():
     operation = data.get('operation', 'add')
     if operation not in ('add', 'set', 'subtract'):
         return api_error("'operation' debe ser 'add', 'set' o 'subtract'")
+
+    # Evitar no-ops silenciosos: falta el campo de cantidad
+    if not has_quantity:
+        return api_error(
+            "Falta 'quantity' (o 'stock_actual' para fijar el valor exacto). "
+            "Ejemplo: {\"ingredient_id\": 1, \"quantity\": 500, \"operation\": \"add\"} "
+            "o {\"ingredient_id\": 1, \"stock_actual\": 0}"
+        )
 
     try:
         stock = PantryService.update_stock_actual(ing.id, quantity, operation=operation)

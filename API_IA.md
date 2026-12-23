@@ -117,6 +117,8 @@ Códigos de estado habituales: `200` OK, `201` creado, `400` petición inválida
 - `operation`: `add` (sumar, default — ideal para registrar una compra), `set` (fijar valor exacto), `subtract` (restar).
 - Se puede usar `ingredient_name` en lugar de `ingredient_id`.
 - Actualiza `stock_actual` y `stock_planificado` a la vez (misma lógica que la UI).
+- **Atajo para fijar el valor exacto**: `{"ingredient_id": 1, "stock_actual": 0}` equivale a `{"quantity": 0, "operation": "set"}`. Útil cuando el usuario dice "ahora me quedan X de ...".
+- `add` sin `quantity` (o con `quantity` ausente) devuelve error 400 en lugar de no hacer nada.
 
 ### Calendario / planificación
 
