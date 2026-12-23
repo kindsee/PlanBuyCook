@@ -22,6 +22,10 @@ def create_app(config_class=Config):
     from routes import main_bp
     app.register_blueprint(main_bp)
     
+    # API REST para IA / integraciones externas
+    from api import api_bp
+    app.register_blueprint(api_bp)
+    
     # Ruta de inicio
     @app.route('/')
     def index():

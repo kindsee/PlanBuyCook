@@ -13,6 +13,9 @@ class Config:
     # Secret key para sesiones
     SECRET_KEY = os.getenv('FLASK_SECRET_KEY', 'dev-secret-key-change-in-production')
     
+    # API Key para acceso externo (IA / integraciones). Si está vacía, la API queda desactivada.
+    API_KEY = os.getenv('API_KEY', '')
+    
     # Configuración de base de datos MariaDB
     DB_HOST = os.getenv('DB_HOST', 'localhost')
     DB_PORT = os.getenv('DB_PORT', '3306')
