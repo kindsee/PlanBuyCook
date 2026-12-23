@@ -83,6 +83,9 @@ Códigos de estado habituales: `200` OK, `201` creado, `400` petición inválida
 | GET | `/api/v1/dishes` | Lista platos con sus ingredientes |
 | GET | `/api/v1/dishes/<id>` | Detalle de un plato |
 | POST | `/api/v1/dishes` | Crear plato |
+| POST | `/api/v1/dishes/<dish_id>/ingredients` | Añadir o actualizar un ingrediente del plato (upsert) |
+| PUT | `/api/v1/dishes/<dish_id>/ingredients/<ingredient_id>` | Cambiar la cantidad de un ingrediente del plato (también PATCH) |
+| DELETE | `/api/v1/dishes/<dish_id>/ingredients/<ingredient_id>` | Quitar un ingrediente del plato |
 
 **Crear plato** — `POST /api/v1/dishes`
 
@@ -96,6 +99,30 @@ Códigos de estado habituales: `200` OK, `201` creado, `400` petición inválida
   ]
 }
 ```
+
+**Añadir/actualizar ingrediente de un plato (upsert)** — `POST /api/v1/dishes/<dish_id>/ingredients`
+
+Si el ingrediente ya está en el plato, se actualiza su cantidad; si no, se añade.
+Devuelve el plato completo (con 201 si se añadió, 200 si se actualizó).
+
+```json
+{
+  "ingredient_id": 10,
+  "quantity": 5
+}
+```
+
+- Se puede usar `ingredient_name` en lugar de `ingredient_id` (p.ej. `"Ajos"`).
+- `dish_id` en el body es opcional; si se incluye debe coincidir con la URL.
+- `quantity` debe ser > 0 (es la cantidad para 1 porción del plato).
+
+**Cambiar cantidad** — `PUT /api/v1/dishes/<dish_id>/ingredients/<ingredient_id>`
+
+```json
+{"quantity": 5}
+```
+
+**Quitar ingrediente del plato** — `DELETE /api/v1/dishes/<dish_id>/ingredients/<ingredient_id>`
 
 ### Almacén (stock)
 

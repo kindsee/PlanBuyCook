@@ -112,6 +112,9 @@ Base: `http://<host>:5001/api/v1`
 |---|---|
 | `POST /ingredients` | Crear ingrediente `{name, unit, stock?}` |
 | `POST /dishes` | Crear plato `{name, description?, ingredients: [{ingredient_id, quantity}]}` |
+| `POST /dishes/<dish_id>/ingredients` | Añadir o actualizar (upsert) un ingrediente de un plato `{ingredient_id|ingredient_name, quantity}` |
+| `PUT /dishes/<dish_id>/ingredients/<ingredient_id>` | Cambiar cantidad de un ingrediente en un plato `{quantity}` (también acepta PATCH) |
+| `DELETE /dishes/<dish_id>/ingredients/<ingredient_id>` | Quitar un ingrediente de un plato |
 | `POST /pantry` | Mover stock `{ingredient_id|ingredient_name, quantity, operation: add|set|subtract}`. Atajo para fijar valor exacto: `{ingredient_id, stock_actual: X}` (= set). Nunca llamar sin `quantity`/`stock_actual` |
 | `POST /calendar/assign` | Planificar plato(s): `{date, meal_type, dish_id|dish_name, portions}` o varios con `"dishes": [{dish_id, portions?}, ...]`. `meal_type` acepta alias: `meal`, `desayuno`, `almuerzo`, `cena` |
 | `POST /calendar/special` | Marcar order/eat_out `{date, meal_type, special_type}` |
@@ -207,6 +210,7 @@ DishBatch (dish_id, preparation_date, percentage_remaining)  -- lotes preparados
 | "Compré 650 g de arroz" | `POST /pantry {ingredient_name: "Arroz", quantity: 650, operation: "add"}` |
 | "Anoche hicimos la paella" | `POST /calendar/confirm {date: ayer, meal_type: ...}` |
 | "Crea un plato con X e Y" | Verificar/crear ingredientes → `POST /dishes` |
+| "Cambia la receta de Migas a 5 ajos" | `GET /dishes` → localizar IDs → `POST /dishes/<dish_id>/ingredients {ingredient_id, quantity: 5}` (upsert) o `PUT /dishes/<dish_id>/ingredients/<ingredient_id> {quantity: 5}` |
 | "¿Qué hay planificado?" | `GET /calendar` |
 | "¿Qué hay hoy para comer?" | `GET /calendar?days=1&meal=lunch` (o `almuerzo`) → responder con los platos de ese día |
 | "¿Qué ceno mañana?" | `GET /calendar?start=<fecha de mañana en ISO>&days=1&meal=dinner` |

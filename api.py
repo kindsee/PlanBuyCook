@@ -347,6 +347,135 @@ def create_dish():
     return jsonify({'ok': True, 'data': serialize_dish(dish)}), 201
 
 
+# ==================== INGREDIENTES DE UN PLATO ====================
+
+def _get_dish_or_error(dish_id):
+    """Devuelve (dish, None) o (None, respuesta_de_error)"""
+    dish = Dish.query.get(dish_id)
+    if not dish:
+        return None, api_error(f"Plato {dish_id} no encontrado", 404)
+    return dish, None
+
+
+def _resolve_ingredient_from_body(data):
+    """Devuelve (ingredient, None) o (None, respuesta_de_error).
+    Acepta 'ingredient_id' (int) o 'ingredient_name' (str)."""
+    ing = None
+    if data.get('ingredient_id'):
+        try:
+            ing = Ingredient.query.get(int(data['ingredient_id']))
+        except (TypeError, ValueError):
+            return None, api_error(f"'ingredient_id' inválido: {data['ingredient_id']}", 400)
+    elif data.get('ingredient_name'):
+        ing = Ingredient.query.filter_by(name=str(data['ingredient_name']).strip()).first()
+    if not ing:
+        return None, api_error(
+            "Ingrediente no encontrado (usa ingredient_id o ingredient_name)", 404)
+    return ing, None
+
+
+def _parse_quantity(data):
+    """Devuelve (quantity, None) o (None, respuesta_de_error)"""
+    try:
+        quantity = float(data.get('quantity'))
+    except (TypeError, ValueError):
+        return None, api_error("Se requiere 'quantity' (número > 0)")
+    if quantity <= 0:
+        return None, api_error("La cantidad debe ser mayor que 0")
+    return quantity, None
+
+
+@api_bp.route('/dishes/<int:dish_id>/ingredients', methods=['POST'])
+@require_api_key
+def add_dish_ingredient(dish_id):
+    """
+    Añade un ingrediente a un plato, o actualiza su cantidad si ya existe (upsert).
+
+    Body: {"ingredient_id": 10, "quantity": 5}
+          (o {"ingredient_name": "Ajos", "quantity": 5})
+    """
+    data = get_json_body()
+    if not data:
+        return api_error("Cuerpo JSON requerido")
+
+    dish, err = _get_dish_or_error(dish_id)
+    if err:
+        return err
+
+    # Coherencia opcional: si el body incluye dish_id, debe coincidir con la URL
+    if data.get('dish_id') is not None:
+        try:
+            body_dish_id = int(data['dish_id'])
+        except (TypeError, ValueError):
+            return api_error(f"'dish_id' inválido: {data['dish_id']}")
+        if body_dish_id != dish_id:
+            return api_error(
+                f"'dish_id' del body ({body_dish_id}) no coincide con la URL ({dish_id})")
+
+    ing, err = _resolve_ingredient_from_body(data)
+    if err:
+        return err
+    quantity, err = _parse_quantity(data)
+    if err:
+        return err
+
+    existing = DishIngredient.query.filter_by(
+        dish_id=dish.id, ingredient_id=ing.id).first()
+    created = False
+    if existing:
+        existing.quantity = quantity
+    else:
+        db.session.add(DishIngredient(dish_id=dish.id, ingredient_id=ing.id, quantity=quantity))
+        created = True
+    db.session.commit()
+    return jsonify({'ok': True, 'data': serialize_dish(dish)}), (201 if created else 200)
+
+
+@api_bp.route('/dishes/<int:dish_id>/ingredients/<int:ingredient_id>', methods=['PUT', 'PATCH'])
+@require_api_key
+def update_dish_ingredient(dish_id, ingredient_id):
+    """
+    Actualiza la cantidad de un ingrediente en un plato.
+    Body: {"quantity": 5}
+    """
+    data = get_json_body()
+    if not data:
+        return api_error("Cuerpo JSON requerido")
+
+    dish, err = _get_dish_or_error(dish_id)
+    if err:
+        return err
+    di = DishIngredient.query.filter_by(
+        dish_id=dish_id, ingredient_id=ingredient_id).first()
+    if not di:
+        return api_error(
+            f"El ingrediente {ingredient_id} no pertenece al plato {dish_id}", 404)
+    quantity, err = _parse_quantity(data)
+    if err:
+        return err
+
+    di.quantity = quantity
+    db.session.commit()
+    return jsonify({'ok': True, 'data': serialize_dish(dish)})
+
+
+@api_bp.route('/dishes/<int:dish_id>/ingredients/<int:ingredient_id>', methods=['DELETE'])
+@require_api_key
+def remove_dish_ingredient(dish_id, ingredient_id):
+    """Elimina un ingrediente de un plato."""
+    dish, err = _get_dish_or_error(dish_id)
+    if err:
+        return err
+    di = DishIngredient.query.filter_by(
+        dish_id=dish_id, ingredient_id=ingredient_id).first()
+    if not di:
+        return api_error(
+            f"El ingrediente {ingredient_id} no pertenece al plato {dish_id}", 404)
+    db.session.delete(di)
+    db.session.commit()
+    return jsonify({'ok': True, 'data': serialize_dish(dish)})
+
+
 # ==================== ALMACÉN (STOCK) ====================
 
 @api_bp.route('/pantry', methods=['GET'])
