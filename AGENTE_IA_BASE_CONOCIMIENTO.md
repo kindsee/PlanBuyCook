@@ -102,6 +102,7 @@ Base: `http://<host>:5001/api/v1`
 | `/dishes/<id>` | Detalle de plato |
 | `/pantry` | Stock completo (`?deficit=1` solo lo que falta comprar) |
 | `/calendar?start=YYYY-MM-DD&days=7` | Planificación de un período (default: hoy, 7 días) |
+| `/calendar?start=YYYY-MM-DD&days=1&meal=lunch` | Solo un tipo de comida (`meal` acepta `breakfast`/`lunch`/`dinner` o `desayuno`/`almuerzo`/`cena`) |
 | `/shopping?open=1` | Listas de compra (`?open=1` solo abiertas) |
 | `/shopping/<id>` | Detalle de lista con items |
 
@@ -207,6 +208,8 @@ DishBatch (dish_id, preparation_date, percentage_remaining)  -- lotes preparados
 | "Anoche hicimos la paella" | `POST /calendar/confirm {date: ayer, meal_type: ...}` |
 | "Crea un plato con X e Y" | Verificar/crear ingredientes → `POST /dishes` |
 | "¿Qué hay planificado?" | `GET /calendar` |
+| "¿Qué hay hoy para comer?" | `GET /calendar?days=1&meal=lunch` (o `almuerzo`) → responder con los platos de ese día |
+| "¿Qué ceno mañana?" | `GET /calendar?start=<fecha de mañana en ISO>&days=1&meal=dinner` |
 
 ## 10. Errores comunes y cómo reaccionar
 

@@ -123,6 +123,7 @@ Códigos de estado habituales: `200` OK, `201` creado, `400` petición inválida
 | Método | Ruta | Descripción |
 |--------|------|-------------|
 | GET | `/api/v1/calendar?start=YYYY-MM-DD&days=7` | Ver planificación (default: hoy, 7 días) |
+| GET | `/api/v1/calendar?start=YYYY-MM-DD&days=1&meal=lunch` | Ver solo un tipo de comida (`meal` acepta `breakfast`/`lunch`/`dinner` o `desayuno`/`almuerzo`/`cena`) |
 | POST | `/api/v1/calendar/assign` | Asignar plato a una comida |
 | POST | `/api/v1/calendar/special` | Marcar "pedir comida" o "comer fuera" |
 | DELETE | `/api/v1/calendar/meal` | Eliminar una comida (devuelve stock planificado) |

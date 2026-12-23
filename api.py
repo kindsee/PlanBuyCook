@@ -128,14 +128,19 @@ def serialize_meal(meal):
     }
 
 
-def serialize_day(day):
-    """Serializa un día del calendario con sus comidas"""
+def serialize_day(day, meal_filter=None):
+    """Serializa un día del calendario con sus comidas.
+
+    meal_filter: si se indica ('breakfast'|'lunch'|'dinner'), solo se
+    incluye ese tipo de comida en la respuesta.
+    """
     meals = {m.meal_type: m for m in day.meals}
+    included = [meal_filter] if meal_filter else MEAL_TYPES
     return {
         'date': day.date.isoformat(),
         'meals': {
             mt: (serialize_meal(meals[mt]) if mt in meals else None)
-            for mt in MEAL_TYPES
+            for mt in included
         },
     }
 
@@ -429,7 +434,11 @@ def update_pantry_stock():
 def get_calendar():
     """
     Devuelve los días planificados.
-    Parámetros: ?start=YYYY-MM-DD&days=7  (default: hoy, 7 días)
+    Parámetros:
+      - start=YYYY-MM-DD (default: hoy)
+      - days=N (1..31, default: 7)
+      - meal=breakfast|lunch|dinner (o desayuno, almuerzo, comida, cena)
+        → devuelve solo ese tipo de comida en cada día
     """
     try:
         start = parse_date(request.args.get('start'), default=datetime.now().date())
@@ -441,14 +450,26 @@ def get_calendar():
         num_days = 7
     num_days = max(1, min(num_days, 31))
 
+    meal_filter = None
+    raw_meal = request.args.get('meal_type') or request.args.get('meal')
+    if raw_meal:
+        meal_filter = MEAL_TYPE_ALIASES.get(str(raw_meal).strip().lower())
+        if not meal_filter:
+            return api_error(
+                f"'meal' inválido: '{raw_meal}'. Valores aceptados: "
+                "breakfast, lunch, dinner (o desayuno, almuerzo, cena)"
+            )
+
     days = []
     for i in range(num_days):
         current = start + timedelta(days=i)
         day = Day.query.filter_by(date=current).first()
         if day:
-            days.append(serialize_day(day))
+            days.append(serialize_day(day, meal_filter=meal_filter))
         else:
-            days.append({'date': current.isoformat(), 'meals': {mt: None for mt in MEAL_TYPES}})
+            included = [meal_filter] if meal_filter else MEAL_TYPES
+            days.append({'date': current.isoformat(),
+                         'meals': {mt: None for mt in included}})
     return jsonify({'ok': True, 'data': days})
 
 
