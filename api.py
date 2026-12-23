@@ -172,6 +172,32 @@ def api_error(message, status=400):
     return jsonify({'ok': False, 'error': str(message)}), status
 
 
+# Alias tolerantes para meal_type (útil para agentes IA)
+MEAL_TYPE_ALIASES = {
+    'breakfast': 'breakfast', 'desayuno': 'breakfast',
+    'lunch': 'lunch', 'almuerzo': 'lunch', 'comida': 'lunch',
+    'dinner': 'dinner', 'cena': 'dinner',
+}
+
+
+def normalize_meal_type(data, allow_query=False):
+    """
+    Extrae y normaliza meal_type del body (o query string).
+    Acepta 'meal_type' o 'meal', en inglés o español.
+    Retorna (valor_normalizado, None) o (None, mensaje_error).
+    """
+    raw = data.get('meal_type') or data.get('meal')
+    if not raw and allow_query:
+        raw = request.args.get('meal_type') or request.args.get('meal')
+    if not raw:
+        return None, "Falta 'meal_type' (breakfast | lunch | dinner)"
+    normalized = MEAL_TYPE_ALIASES.get(str(raw).strip().lower())
+    if not normalized:
+        return None, (f"'meal_type' inválido: '{raw}'. Valores aceptados: "
+                      "breakfast, lunch, dinner (o desayuno, almuerzo, cena)")
+    return normalized, None
+
+
 # ==================== ESTADO GENERAL ====================
 
 @api_bp.route('/status', methods=['GET'])
@@ -457,9 +483,9 @@ def assign_dish_to_meal():
     except ValueError as e:
         return api_error(e)
 
-    meal_type = data.get('meal_type')
-    if meal_type not in MEAL_TYPES:
-        return api_error(f"'meal_type' debe ser uno de: {', '.join(MEAL_TYPES)}")
+    meal_type, err = normalize_meal_type(data)
+    if err:
+        return api_error(err)
 
     # Normalizar a lista de platos: acepta "dishes": [...] o dish_id/dish_name simple
     dishes_data = data.get('dishes')
@@ -527,9 +553,9 @@ def assign_special():
     except ValueError as e:
         return api_error(e)
 
-    meal_type = data.get('meal_type')
-    if meal_type not in MEAL_TYPES:
-        return api_error(f"'meal_type' debe ser uno de: {', '.join(MEAL_TYPES)}")
+    meal_type, err = normalize_meal_type(data)
+    if err:
+        return api_error(err)
     special_type = data.get('special_type')
     if special_type not in SPECIAL_TYPES:
         return api_error(f"'special_type' debe ser uno de: {', '.join(SPECIAL_TYPES)}")
@@ -551,13 +577,13 @@ def remove_meal():
     """
     data = get_json_body() or {}
     date_str = data.get('date') or request.args.get('date')
-    meal_type = data.get('meal_type') or request.args.get('meal_type')
     try:
         day_date = parse_date(date_str)
     except ValueError as e:
         return api_error(e)
-    if meal_type not in MEAL_TYPES:
-        return api_error(f"'meal_type' debe ser uno de: {', '.join(MEAL_TYPES)}")
+    meal_type, err = normalize_meal_type(data, allow_query=True)
+    if err:
+        return api_error(err)
 
     day = Day.query.filter_by(date=day_date).first()
     if not day:
@@ -583,9 +609,9 @@ def confirm_meal():
         day_date = parse_date(data.get('date'))
     except ValueError as e:
         return api_error(e)
-    meal_type = data.get('meal_type')
-    if meal_type not in MEAL_TYPES:
-        return api_error(f"'meal_type' debe ser uno de: {', '.join(MEAL_TYPES)}")
+    meal_type, err = normalize_meal_type(data)
+    if err:
+        return api_error(err)
 
     day = Day.query.filter_by(date=day_date).first()
     if not day:

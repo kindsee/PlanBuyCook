@@ -155,7 +155,8 @@ Formato múltiple (varios platos en la misma comida):
 }
 ```
 
-- `meal_type`: `breakfast` | `lunch` | `dinner`
+- `meal_type`: `breakfast` | `lunch` | `dinner` (también se aceptan los alias `meal`,
+  `desayuno`, `almuerzo`/`comida`, `cena`)
 - Se puede usar `dish_name` en lugar de `dish_id`
 - `portions` default: 1
 - Descuenta los ingredientes del stock planificado (puede quedar negativo = hay que comprar)

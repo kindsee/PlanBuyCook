@@ -112,7 +112,7 @@ Base: `http://<host>:5001/api/v1`
 | `POST /ingredients` | Crear ingrediente `{name, unit, stock?}` |
 | `POST /dishes` | Crear plato `{name, description?, ingredients: [{ingredient_id, quantity}]}` |
 | `POST /pantry` | Mover stock `{ingredient_id|ingredient_name, quantity, operation: add|set|subtract}` |
-| `POST /calendar/assign` | Planificar plato(s): `{date, meal_type, dish_id|dish_name, portions}` o varios con `"dishes": [{dish_id, portions?}, ...]` |
+| `POST /calendar/assign` | Planificar plato(s): `{date, meal_type, dish_id|dish_name, portions}` o varios con `"dishes": [{dish_id, portions?}, ...]`. `meal_type` acepta alias: `meal`, `desayuno`, `almuerzo`, `cena` |
 | `POST /calendar/special` | Marcar order/eat_out `{date, meal_type, special_type}` |
 | `DELETE /calendar/meal` | Eliminar comida `{date, meal_type}` (devuelve stock planificado) |
 | `POST /calendar/confirm` | Confirmar comida ejecutada `{date, meal_type}` |
